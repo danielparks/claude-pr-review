@@ -22,12 +22,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
-      # contents: write is not safe without branch protection rules
+      # NOTE: Claude gets additional permissions set by the Claude app.
       contents: read # Read files in private repos
-      pull-requests: write # Write PR comments
+      pull-requests: write # Allow sweep step to write PR reviews
       id-token: write # Coordinate with Claude app
-      issues: write # Write issue comments
-      actions: read # Read GitHub action results
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

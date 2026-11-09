@@ -6,7 +6,8 @@ All notable changes to this project will be documented in this file.
 
 ### Workflow example: security
 
-- Fixed the example response workflow's trust check looking at the author of the issue or PR instead of the commenter on `issue_comment` events. Anyone could trigger Claude by commenting `@claude` on a trusted user's issue or PR, while trusted users could not on third-party ones.
+- Fixed the example response workflow’s trust check looking at the author of the issue or PR instead of the commenter on `issue_comment` events. Anyone could trigger Claude by commenting `@claude` on a trusted user’s issue or PR, while trusted users could not on third-party ones.
+- Tightened the example review workflow’s permissions to only those required by the non-Claude steps. Claude has its own permissions granted by its app token.
 
 ### Bugfixes
 
