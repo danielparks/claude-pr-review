@@ -3,8 +3,37 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-usage() {
+usage () {
   echo "Usage: ${0##*/} X.Y.Z [message]" >&2
+}
+
+awk-in-place () (
+  tmpfile=$(mktemp)
+  original="$1"
+  shift
+  cp "$original" "$tmpfile"
+  awk "$@" <"$tmpfile" >"$original"
+  rm "$tmpfile"
+)
+
+check-changes () {
+  if git ls-files --exclude-standard --other | grep . >/dev/null ; then
+    echo 'Found untracked files:' >&2
+    git ls-files --exclude-standard --other | sed -e 's/^/  /' >&2
+    echo >&2
+    echo 'Please commit changes before proceeding.' >&2
+    return 1
+  fi
+
+  git diff --color --exit-code HEAD || {
+    echo >&2
+    echo 'Please commit changes before proceeding.' >&2
+    return 1
+  }
+}
+
+branch-name () {
+  git rev-parse --abbrev-ref HEAD
 }
 
 if [[ $# -lt 1 ]]; then
@@ -18,17 +47,24 @@ if [[ "$1" == --help ]]; then
 fi
 
 version=$1
-message=${2:-}
+shift
+
+title="$version"
+if [[ -n "$*" ]] ; then
+  title="${title}: ${*}"
+fi
 
 if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
   echo "Error: version must be X.Y.Z where X, Y, Z are digits" >&2
   exit 1
 fi
 
-if [[ -n "$(git status --porcelain)" ]]; then
-  echo "Error: working tree is dirty" >&2
+command -v parse-changelog &>/dev/null || {
+  echo "parse-changelog not installed (https://github.com/taiki-e/parse-changelog)" >&2
   exit 1
-fi
+}
+
+check-changes
 
 tag_full="v${version}"
 
@@ -37,17 +73,35 @@ if git rev-parse "$tag_full" &>/dev/null; then
   exit 1
 fi
 
-if [[ -n "$message" ]]; then
-  full_message="${tag_full}: ${message}"
-else
-  full_message="${tag_full}"
+if grep '^## ' CHANGELOG.md | head -1 | grep '^## Release ' >/dev/null ; then
+  echo 'CHANGELOG.md has no unreleased section, e.g. “## main branch”:' >&2
+  grep '^## ' CHANGELOG.md | head -1 >&2
+  exit 1
 fi
 
-git tag -s "$tag_full" -m "$full_message"
+awk-in-place CHANGELOG.md '
+  /^## / && !done {
+    $0 = "## Release '$version' ('$(date +%Y-%m-%d)')"
+    done=1
+  }
+  { print }'
+
+message_body="$(parse-changelog CHANGELOG.md "$version")"
+full_message="Release ${title}
+
+${message_body}"
+
+# Commit CHANGELOG.md release header
+if [[ "$(branch-name)" = main ]] ; then
+  # Conveniently, this usually won’t create a branch on jj repos.
+  git switch -c "release-$version"
+fi
+git add -u
+git status
+git commit --cleanup=verbatim --message "$full_message"
+
+git tag --sign --cleanup=verbatim --message "## $full_message" "$tag_full"
 git push origin "$tag_full"
 
-if [[ -n "$message" ]]; then
-  gh release create "$tag_full" --title "$tag_full" --notes "$message"
-else
-  gh release create "$tag_full" --title "$tag_full" --generate-notes
-fi
+gh release create --verify-tag --title "$title" --notes "$message_body" \
+  --draft "v${version}"
