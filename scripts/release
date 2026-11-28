@@ -101,7 +101,7 @@ git status
 git commit --cleanup=verbatim --message "$full_message"
 
 git tag --sign --cleanup=verbatim --message "## $full_message" "$tag_full"
-git push origin "$tag_full"
+git push origin HEAD "$tag_full"
 
 gh release create --verify-tag --title "$title" --notes "$message_body" \
   --draft "v${version}"
