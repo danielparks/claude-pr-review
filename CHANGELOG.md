@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## main branch
+## Release 2.1.0 (2026-11-28)
 
 ### Workflow example: security
 
