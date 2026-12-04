@@ -234,7 +234,7 @@ runs:
           ${{ inputs.additional-allowed-tools }}
       run: node "$CLI_DIR/action-setup"
 
-    - uses: anthropics/claude-code-action@6fed3ca145920b639991cb756090506e1bcaf515 # v1.0.245
+    - uses: anthropics/claude-code-action@c0949c50a78c1ec8ce2647db36629b870e715d0c # v1.0.268
       id: claude
       if: steps.diff.outputs.skip != 'true'
       with:
@@ -275,7 +275,7 @@ runs:
           echo "days=${RETENTION}" >> "$GITHUB_OUTPUT"
         fi
 
-    - uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7 # v10.2.0
+    - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
       if: always() && steps.retention.outputs.days != ''
       with:
         # No Python project, so no files to hash into uv cache key.
