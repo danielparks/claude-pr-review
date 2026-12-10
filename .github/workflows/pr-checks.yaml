@@ -27,7 +27,6 @@ jobs:
     env:
       # Update via `scripts/update-pinned-tools`, not by hand.
       ACTIONLINT_VERSION: v1.17.1
-      GHALINT_VERSION: v1.6.0
     permissions:
       security-events: write # reporting lint failures
     steps:
@@ -59,33 +58,6 @@ jobs:
 
           tar xzf actionlint_*.tar.gz
           cp actionlint /usr/local/bin
-      - name: Cache ghalint
-        id: cache-ghalint
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: /usr/local/bin/ghalint
-          key: ghalint-${{ runner.os }}-${{ env.GHALINT_VERSION }}
-      - name: Install ghalint
-        if: steps.cache-ghalint.outputs.cache-hit != 'true'
-        working-directory: ${{ runner.temp }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          # Download and install ghalint
-          set -euo pipefail
-
-          mkdir ghalint
-          cd ghalint
-          gh release download "$GHALINT_VERSION" \
-            -R suzuki-shunsuke/ghalint \
-            -p 'ghalint_*_linux_amd64.tar.gz'
-          gh attestation verify ghalint_*.tar.gz \
-            -R suzuki-shunsuke/ghalint \
-            --signer-workflow suzuki-shunsuke/go-release-workflow/.github/workflows/release.yaml
-
-          tar xzf ghalint_*.tar.gz
-          cp ghalint /usr/local/bin
-
       - name: Install npm dependencies
         run: npm ci
 

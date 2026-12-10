@@ -7,8 +7,8 @@ usage() {
   cat >&2 <<EOF
 Usage: ${0##*/}
 
-Bump the pinned actionlint/ghalint versions in
-.github/workflows/pr-checks.yaml to their latest GitHub releases, and the
+Bump the pinned actionlint version in
+.github/workflows/pr-checks.yaml to its latest GitHub release, and the
 pinned oxfmt and oxlint versions in package.json (plus its lock file) to the
 latest npm releases that satisfy the \`min-release-age\` cooldown in .npmrc.
 
@@ -84,6 +84,5 @@ update_npm_tool() {
 }
 
 update_version ACTIONLINT_VERSION kjanat/actionlint
-update_version GHALINT_VERSION suzuki-shunsuke/ghalint
 update_npm_tool oxfmt
 update_npm_tool oxlint

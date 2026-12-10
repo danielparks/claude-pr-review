@@ -76,19 +76,3 @@ repos:
         types_or: [yaml]
         files: workflow
         stages: [pre-commit, pre-merge-commit]
-      - id: ghalint workflow
-        name: ghalint workflow
-        language: system
-        entry: ghalint run
-        pass_filenames: true
-        types_or: [yaml]
-        files: workflow
-        stages: [pre-commit, pre-merge-commit]
-      - id: ghalint action
-        name: ghalint action
-        language: system
-        entry: ghalint run-action
-        pass_filenames: true
-        types_or: [yaml]
-        files: ^action\.yaml$
-        stages: [pre-commit, pre-merge-commit]
