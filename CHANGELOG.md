@@ -4,7 +4,7 @@ All notable changes to this project will be documented in this file.
 
 ## main branch
 
-- `gh-pr-render-version` now also accepts a git branch, tag, or SHA, which is cloned and compiled. This is for testing prereleases; prefer `X.Y.Z` releases, which install from the npm registry.
+- For testing prereleases, `gh-pr-render-version` now also accepts a git branch, tag, or SHA.
 
 ## Release 2.1.0 (2026-11-28)
 

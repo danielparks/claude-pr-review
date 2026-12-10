@@ -181,7 +181,9 @@ Version of the [gh-pr-render] tool to use. Defaults to the latest version at the
 
 <!-- /default:gh-pr-render-version -->
 
-Use an `X.Y.Z` release version when possible; those are installed from the npm registry. To test a prerelease, you can instead give a git branch, tag, or SHA from the [gh-pr-render] repository, which is cloned and compiled. Prefer a SHA over a branch like `main` so that runs are reproducible. Don’t use this for production workflows.
+`X.Y.Z` format versions and `latest` are installed from the npm registry.
+
+To test a prerelease, you can instead give a git branch, tag, or full SHA from the [gh-pr-render] repository, which will be cloned and compiled. Prereleases should be avoided in production environments.
 
 ### `thinking-log-artifact-retention`
 

@@ -68,8 +68,7 @@ check-render-version () {
   local pinned latest
   pinned=$(yq -r '.inputs["gh-pr-render-version"].default' action.yaml)
   if ! [[ "$pinned" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-    echo "Error: gh-pr-render-version in action.yaml must default to an" >&2
-    echo "X.Y.Z release, not “${pinned}”." >&2
+    echo "Error: gh-pr-render-version must default to an X.Y.Z release, not “${pinned}”." >&2
     return 1
   fi
 

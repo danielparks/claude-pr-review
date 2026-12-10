@@ -165,9 +165,9 @@ inputs:
     default:
   gh-pr-render-version:
     description: >
-      Version of the `gh-pr-render` tool to use: a release like `1.2.3`
-      (installed from the npm registry), or a git branch, tag, or SHA to build
-      from source for testing a prerelease.
+      Version of `gh-pr-render` to use: a release like `1.2.3` (installed from
+      the npm registry), `"latest"` to install the latest release in the npm
+      registry, or a git branch, tag, or full SHA to build from source.
     default: 0.8.0
   thinking-log-artifact-retention:
     description: >
