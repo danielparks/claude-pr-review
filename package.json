@@ -1,22 +1,19 @@
 {
-  "name": "pr-review-cli",
+  "name": "claude-pr-review",
   "version": "0.1.0",
   "private": true,
-  "description": "CLI Claude uses (via its Bash tool) to post PR review comments as claude[bot] for danielparks/claude-pr-review",
+  "description": "Development tooling for claude-pr-review; the action itself needs no install step",
   "license": "MIT OR Apache-2.0",
   "author": "Daniel Parks <oss-pr-review@demonhorse.org> (https://demon.horse)",
   "type": "module",
   "scripts": {
-    "lint": "eslint",
+    "lint": "oxlint --deny-warnings",
     "format": "oxfmt",
     "test": "vitest run"
   },
   "devDependencies": {
-    "@eslint/js": "^10.0.1",
-    "eslint": "^10.7.0",
-    "eslint-config-prettier": "^10.1.8",
-    "globals": "^17.7.0",
     "oxfmt": "0.82.0",
+    "oxlint": "1.93.0",
     "vitest": "^5.0.3"
   },
   "engines": {

@@ -4,27 +4,27 @@
 
 ## Commands
 
-All CLI development happens in `cli/`:
+Dev tooling lives in the root `package.json` (npm, with a 30-day `min-release-age` cooldown in `.npmrc`); the action itself never installs it. The CLI source is in `cli/`.
 
 ```sh
-cd cli
 npm ci
-npm run lint    # eslint
+npm run lint    # oxlint --deny-warnings, config in .oxlintrc.json
 npm test        # vitest run
-npm run format  # oxfmt
+npm run format  # oxfmt over js/ts/json/markdown/yaml, config in .oxfmtrc.json
 ```
 
-Run a single test file: `npx vitest run test/queue.test.js` (from `cli/`). Use `npx vitest run -t "name"` to filter by test name.
+Run a single test file: `npx vitest run cli/test/queue.test.js`. Use `npx vitest run -t "name"` to filter by test name.
 
-Repo-wide checks (also run by pre-commit, see `.pre-commit-config.yaml`):
+Repo-wide checks (also run by pre-commit, see `.pre-commit-config.yaml`; run `npm ci` first because the hooks use the local `oxfmt`/`oxlint`):
 
 ```sh
-scripts/cli-check          # npm ci (if needed) + lint + test in cli/
-scripts/format --check     # oxfmt over js/ts/json/markdown/yaml
+npm run format -- --check  # oxfmt
 scripts/sync-readme        # sync <!-- default:NAME --> blocks in README.md from action.yaml
 scripts/generate-workflows # regenerate .github/workflows/ from workflow-*.yaml examples
 scripts/zizmor-online --persona=pedantic  # zizmor lint for the workflow/action YAML
 ```
+
+`oxfmt` does not format the shell inside `run:` blocks; `actionlint` (which runs `shellcheck` on them) is the check for those.
 
 `sync-readme` and `generate-workflows` are also pre-commit hooks — if you edit `action.yaml`, `README.md`, or `workflow-*.yaml`, run the relevant script (or `pre-commit run --all-files`) so generated content stays in sync before committing.
 

@@ -67,7 +67,14 @@ async function buildRender(ref) {
   await run("git", "init", "-q", dir);
   await run(
     "git",
-    ...["-C", dir, "fetch", "-q", "--depth", "1", RENDER_REPO_URL, ref],
+    "-C",
+    dir,
+    "fetch",
+    "-q",
+    "--depth",
+    "1",
+    RENDER_REPO_URL,
+    ref,
   );
   await run("git", "-C", dir, "checkout", "-q", "FETCH_HEAD");
 

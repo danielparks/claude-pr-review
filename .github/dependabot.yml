@@ -18,7 +18,7 @@ updates:
           - "*"
 
   - package-ecosystem: "npm"
-    directory: "/cli"
+    directory: "/"
     schedule:
       interval: "monthly"
     cooldown:

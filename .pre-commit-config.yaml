@@ -28,17 +28,24 @@ repos:
       - id: oxfmt
         name: oxfmt
         language: system
-        entry: scripts/format --check
+        entry: npm exec --no -- oxfmt --check
         pass_filenames: true
         require_serial: true
         types_or: [javascript, ts, json, markdown, yaml]
         stages: [pre-commit, pre-merge-commit]
-      - id: cli-check
-        name: cli-check
+      - id: oxlint
+        name: oxlint
         language: system
-        entry: scripts/cli-check
+        entry: npm exec --no -- oxlint --deny-warnings
+        pass_filenames: true
+        types: [javascript]
+        stages: [pre-commit, pre-merge-commit]
+      - id: vitest
+        name: vitest
+        language: system
+        entry: npm test
         pass_filenames: false
-        files: ^cli/
+        files: ^(cli/|package(-lock)?\.json$|vitest\.config\.js$)
         stages: [pre-commit, pre-merge-commit]
       - id: generate-workflows
         name: generate-workflows

@@ -23,7 +23,7 @@ A denial message that just says `Bash is not in the allowed-tools list.` reads e
 
 ## Why no build step
 
-This has zero runtime dependencies — it’s plain JavaScript using the built-in `fetch`, so `action.yaml` runs `cli/pr-review.js` directly (via a `pr-review` symlink that `action-setup.js` puts on `PATH`) with no bundling and no install step at consumption time. `npm ci`/`eslint`/`vitest` are dev-only, for local development and `scripts/cli-check` (wired into pre-commit).
+This has zero runtime dependencies — it’s plain JavaScript using the built-in `fetch`, so `action.yaml` runs `cli/pr-review.js` directly (via a `pr-review` symlink that `action-setup.js` puts on `PATH`) with no bundling and no install step at consumption time. `npm ci`, `oxlint`, `oxfmt` and `vitest` are dev-only, for local development and pre-commit.
 
 ## `--help`
 
@@ -104,9 +104,11 @@ Like `reply-inline-comment`, this posts immediately rather than going through th
 
 ## Development
 
+From the repository root (the dev tooling’s `package.json` is there, not in `cli/`):
+
 ```sh
 npm ci
-npm run lint    # eslint
+npm run lint    # oxlint
 npm test        # vitest
 npm run format  # oxfmt
 ```
