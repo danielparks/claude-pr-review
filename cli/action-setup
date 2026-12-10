@@ -77,6 +77,15 @@ async function buildRender(ref) {
   // there.
   const toolDir = join(base, "pnpm");
   await mkdir(toolDir);
+  // npm blocks dependency install scripts unless the project allows them, and
+  // pnpm uses one to set up its native binary. We run pnpm anyway.
+  await writeFile(
+    join(toolDir, "package.json"),
+    JSON.stringify({
+      private: true,
+      allowScripts: { [`pnpm@${tool.version}`]: true },
+    }),
+  );
   console.log(`Installing pnpm ${tool.version} to build gh-pr-render ${ref}`);
   await runVisible(
     "npm",
