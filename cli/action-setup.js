@@ -6,7 +6,14 @@
 //
 // Writes to $GITHUB_OUTPUT and $GITHUB_ENV/$GITHUB_PATH for subsequent steps.
 
-import { appendFile, mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
+import {
+  appendFile,
+  mkdir,
+  mkdtemp,
+  readFile,
+  symlink,
+  writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { execFile, spawn } from "node:child_process";
@@ -126,10 +133,16 @@ async function main() {
     process.env.GITHUB_ENV,
     `CLI_DIR=${cliDir}\nPR_NUMBER=${pr}\n`,
   );
-  await appendFile(process.env.GITHUB_PATH, `${cliDir}\n`);
+
+  // Claude runs `pr-review`, not `pr-review.js`; a symlink in its own
+  // directory keeps the other scripts in `cliDir` off `PATH`.
+  const binDir = join(process.env.RUNNER_TEMP || tmpdir(), "pr-review-bin");
+  await mkdir(binDir);
+  await symlink(`${cliDir}/pr-review.js`, join(binDir, "pr-review"));
+  await appendFile(process.env.GITHUB_PATH, `${binDir}\n`);
 
   // Initialize the review queue and Claude's scratch directory.
-  await run("node", `${cliDir}/pr-review`, "init");
+  await run("node", `${cliDir}/pr-review.js`, "init");
   await mkdir("/tmp/pr-review-scratch", { recursive: true });
 
   // Install gh-pr-render and save its output for Claude's prompt.
@@ -148,7 +161,8 @@ async function main() {
   await fetchAndWriteLabels(token, owner, repo, labelsPatterns);
 
   const labels = labelsPatterns.trim()
-    ? (await run("node", `${cliDir}/pr-review`, "list-available-labels")).stdout
+    ? (await run("node", `${cliDir}/pr-review.js`, "list-available-labels"))
+        .stdout
     : "";
 
   // Assemble the whole prompt here so its total size can be limited; see
@@ -167,7 +181,9 @@ async function main() {
   };
   const { text, shrunk } = assemblePrompt(parts, paths);
   for (const name of shrunk) {
-    console.log(`Prompt too long; shortened ${name}, full text in ${paths[name]}`);
+    console.log(
+      `Prompt too long; shortened ${name}, full text in ${paths[name]}`,
+    );
     await writeFile(paths[name], parts[name].trimEnd() + "\n");
   }
   await writeOutput("prompt", text);
@@ -180,7 +196,7 @@ async function main() {
     mcpServers: {
       "pr-review-permission-prompt": {
         command: "node",
-        args: [`${cliDir}/pr-review-permission-prompt`],
+        args: [`${cliDir}/pr-review-permission-prompt.js`],
       },
     },
   });
@@ -196,7 +212,7 @@ async function main() {
           hooks: [
             {
               type: "command",
-              command: `node ${shQuote(`${cliDir}/pr-review`)} sweep --downgrade-approval`,
+              command: `node ${shQuote(`${cliDir}/pr-review.js`)} sweep --downgrade-approval`,
             },
           ],
         },

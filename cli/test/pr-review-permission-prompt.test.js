@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 const CLI_PATH = fileURLToPath(
-  new URL("../pr-review-permission-prompt", import.meta.url),
+  new URL("../pr-review-permission-prompt.js", import.meta.url),
 );
 
 // Sends each message on its own line, closes stdin, and collects every

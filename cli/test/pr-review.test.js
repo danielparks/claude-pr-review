@@ -26,7 +26,7 @@ import {
 } from "./support/mock-github.js";
 
 const execFileAsync = promisify(execFile);
-const CLI_PATH = fileURLToPath(new URL("../pr-review", import.meta.url));
+const CLI_PATH = fileURLToPath(new URL("../pr-review.js", import.meta.url));
 
 describe("pr-review CLI", () => {
   let queueDir, workDir;

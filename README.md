@@ -202,7 +202,7 @@ Defaults to: `disabled`
 
 ### Posting comments and reviews
 
-This action bundles its own CLI tool, [`cli/pr-review`], that `action.yaml` puts on `PATH` for Claude to run via its Bash tool:
+This action bundles its own CLI tool, [`cli/pr-review.js`], that `action.yaml` puts on `PATH` (as `pr-review`) for Claude to run via its Bash tool:
 
 - `pr-review queue-inline-comment` queues an inline comment on disk. Nothing is posted to GitHub until `comment-review` is called.
 - `pr-review comment-review` posts everything queued by `queue-inline-comment`, plus an optional top-level body, as a single grouped comment review. Claude doesn’t have to call this itself — `action.yaml` runs it automatically after Claude’s turn ends if anything is still queued.
@@ -228,7 +228,7 @@ The most obvious alternative is [anthropics/claude-code-action], on which this a
 
 - It has no built-in way to skip re-review on a no-op push (e.g. a rebase), or to show Claude only what changed since the last review. This action’s diff caching and diff-of-diffs do that.
 - It has no built-in way of providing discussion context to inform re-reviews.
-- Its built-in inline-comment tool posts a separate review per comment instead of one grouped review ([claude-code-action#1049]). The [`cli/pr-review`] queue/claim/sweep design exists specifically to fix this.
+- Its built-in inline-comment tool posts a separate review per comment instead of one grouped review ([claude-code-action#1049]). The [`cli/pr-review.js`] queue/claim/sweep design exists specifically to fix this.
 
 [PR-Agent/Qodo Merge][pr-agent] is the closest open-source, self-hosted peer, and supports several LLM providers rather than being Claude-specific.
 
@@ -260,7 +260,7 @@ additional terms or conditions.
 [workflow-review.yaml]: workflow-review.yaml
 [workflow-response.yaml]: workflow-response.yaml
 [anthropics/claude-code-action]: https://github.com/anthropics/claude-code-action
-[`cli/pr-review`]: cli/pr-review
+[`cli/pr-review.js`]: cli/pr-review.js
 [opt-in-tools]: cli/README.md#opt-in-tools
 [`cli/README.md`]: cli/README.md
 [claude-code-action#1049]: https://github.com/anthropics/claude-code-action/issues/1049

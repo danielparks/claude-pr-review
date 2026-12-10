@@ -29,7 +29,7 @@ In practice this means: **anything Claude can run that talks to GitHub can use t
 
 ### 3. Claude Code’s tool permissions (`allowed-tools`)
 
-Claude can only run Bash commands that match an entry in `allowed-tools` / `additional-allowed-tools`; anything else is denied with a message naming the command (`cli/pr-review-permission-prompt`). The default list is read-only with respect to your repository:
+Claude can only run Bash commands that match an entry in `allowed-tools` / `additional-allowed-tools`; anything else is denied with a message naming the command (`cli/pr-review-permission-prompt.js`). The default list is read-only with respect to your repository:
 
 - `git log`, `git diff`, `git blame`, `find`, `grep` — local reads. Claude Code’s harness refuses `find -exec` and `find -delete` even when `find` is allowed.
 - `gh pr diff`, `gh pr view`, `gh run list`, `gh run view` — read-only GitHub queries.
