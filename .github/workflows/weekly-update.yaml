@@ -49,7 +49,8 @@ jobs:
           git commit -m "$MESSAGE"
           git push -u origin "$BRANCH" --force
 
-          if ! gh pr list --head "$BRANCH" --state open --json number --jq '.[0]' | grep -q .; then
+          PR=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0]')
+          if ! grep -q . <<<"$PR"; then
             gh pr create \
               --title "$MESSAGE" \
               --body 'Automated weekly update.'
