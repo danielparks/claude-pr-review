@@ -25,23 +25,23 @@ repos:
         args: []
   - repo: local
     hooks:
-      - id: oxfmt
-        name: oxfmt
+      - id: format
+        name: format
         language: system
-        entry: npm exec --no -- oxfmt --check
+        entry: npm run format
         pass_filenames: true
         require_serial: true
         types_or: [javascript, ts, json, markdown, yaml]
         stages: [pre-commit, pre-merge-commit]
-      - id: oxlint
-        name: oxlint
+      - id: lint
+        name: lint
         language: system
-        entry: npm exec --no -- oxlint --deny-warnings
+        entry: npm run lint
         pass_filenames: true
-        types: [javascript]
+        types: [javascript, ts]
         stages: [pre-commit, pre-merge-commit]
-      - id: vitest
-        name: vitest
+      - id: test
+        name: test
         language: system
         entry: npm test
         pass_filenames: false
