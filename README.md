@@ -173,7 +173,15 @@ available-labels: ""
 
 ### `gh-pr-render-version`
 
-Version of the [gh-pr-render] tool to use. Defaults to the latest version at the time of this action’s release.
+Version of the [gh-pr-render] tool to use. Defaults to the latest version at the time of this action’s release, currently:
+
+<!-- default:gh-pr-render-version -->
+
+    0.8.0
+
+<!-- /default:gh-pr-render-version -->
+
+Use an `X.Y.Z` release version when possible; those are installed from the npm registry. To test a prerelease, you can instead give a git branch, tag, or SHA from the [gh-pr-render] repository, which is cloned and compiled. Prefer a SHA over a branch like `main` so that runs are reproducible. Don’t use this for production workflows.
 
 ### `thinking-log-artifact-retention`
 

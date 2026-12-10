@@ -164,7 +164,10 @@ inputs:
           available-labels: ""
     default:
   gh-pr-render-version:
-    description: Version of the `gh-pr-render` tool to use.
+    description: >
+      Version of the `gh-pr-render` tool to use: a release like `1.2.3`
+      (installed from the npm registry), or a git branch, tag, or SHA to build
+      from source for testing a prerelease.
     default: 0.8.0
   thinking-log-artifact-retention:
     description: >

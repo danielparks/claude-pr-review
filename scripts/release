@@ -64,7 +64,30 @@ command -v parse-changelog &>/dev/null || {
   exit 1
 }
 
+check-render-version () {
+  local pinned latest
+  pinned=$(yq -r '.inputs["gh-pr-render-version"].default' action.yaml)
+  if ! [[ "$pinned" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+    echo "Error: gh-pr-render-version in action.yaml must default to an" >&2
+    echo "X.Y.Z release, not “${pinned}”." >&2
+    return 1
+  fi
+
+  latest=$(npm view gh-pr-render version)
+  if [[ "$pinned" != "$latest" ]]; then
+    echo "Error: action.yaml pins gh-pr-render $pinned, but latest is $latest." >&2
+    echo 'Update the default (and run scripts/sync-readme) before releasing.' >&2
+    return 1
+  fi
+}
+
+command -v yq &>/dev/null || {
+  echo "yq not installed (https://github.com/kislyuk/yq)" >&2
+  exit 1
+}
+
 check-changes
+check-render-version
 
 tag_full="v${version}"
 

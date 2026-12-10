@@ -6,10 +6,13 @@
 //
 // Writes to $GITHUB_OUTPUT and $GITHUB_ENV/$GITHUB_PATH for subsequent steps.
 
-import { appendFile, mkdir, writeFile } from "node:fs/promises";
+import { appendFile, mkdir, mkdtemp, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { fetchAndWriteLabels } from "./lib/labels.js";
+import { renderInstallPlan, RENDER_REPO_URL } from "./lib/render-install.js";
 import { assemblePrompt } from "./lib/prompt.js";
 import { actionContext, writeOutput } from "./lib/util.js";
 
@@ -21,6 +24,25 @@ async function run(command, ...args) {
 
 function shQuote(value) {
   return "'" + String(value).replace(/'/g, "'\\''") + "'";
+}
+
+// Install `gh-pr-render` globally from the registry, or build it from a git ref.
+async function installRender(version) {
+  const plan = renderInstallPlan(version);
+  if (plan.kind === "registry") {
+    await run("npm", "install", "-g", plan.spec);
+    return;
+  }
+
+  // The global install symlinks to this directory, so it must outlive this
+  // function.
+  const dir = await mkdtemp(join(process.env.RUNNER_TEMP || tmpdir(), "render-"));
+  await run("git", "init", "-q", dir);
+  await run("git", "-C", dir, "fetch", "-q", "--depth", "1", RENDER_REPO_URL, plan.ref);
+  await run("git", "-C", dir, "checkout", "-q", "FETCH_HEAD");
+  await execFileAsync("npm", ["install", "--silent"], { cwd: dir });
+  await execFileAsync("npm", ["run", "build", "--silent"], { cwd: dir });
+  await run("npm", "install", "-g", dir);
 }
 
 async function main() {
@@ -42,7 +64,7 @@ async function main() {
   await mkdir("/tmp/pr-review-scratch", { recursive: true });
 
   // Install gh-pr-render and save its output for Claude's prompt.
-  await run("npm", "install", "-g", `gh-pr-render@${renderVersion}`);
+  await installRender(renderVersion);
   const discussion = (await run("gh-pr-render", `${owner}/${repo}`, pr)).stdout;
 
   // Build the comma-separated allowed-tools list, stripping blank lines and
