@@ -7,15 +7,9 @@ usage() {
   cat >&2 <<EOF
 Usage: ${0##*/}
 
-Bump the pinned actionlint version in
-.github/workflows/pr-checks.yaml to its latest GitHub release, and the
-pinned oxfmt and oxlint versions in package.json (plus its lock file) to the
-latest npm releases that satisfy the \`min-release-age\` cooldown in .npmrc.
-
-This does not verify the new release's attestation itself. Bumping the
-version busts the actions/cache key in that workflow, so the next time
-pr-checks.yaml runs it will download the new release fresh and run
-\`gh attestation verify\` on it as usual.
+Bump the pinned oxfmt and oxlint versions in package.json (plus its lock file)
+to the latest npm releases that satisfy the \`min-release-age\` cooldown in
+.npmrc.
 EOF
 }
 
@@ -27,36 +21,6 @@ if ! command -v gh &>/dev/null; then
   echo "Error: this script requires the gh CLI" >&2
   exit 1
 fi
-
-FILE=.github/workflows/pr-checks.yaml
-
-update_version() {
-  local var="$1" repo="$2" current latest tmp
-
-  current=$(awk '/^ +'"${var}"': / { print $2 }' "$FILE")
-  if [[ -z "$current" ]] ; then
-    echo "Variable ${var} not found in ${FILE}" >&2
-    exit 1
-  fi
-
-  if [[ "$current" =~ [[:space:]] ]] ; then
-    echo "Found multiple copies of ${var} in ${FILE}" >&2
-    exit 1
-  fi
-
-  latest=$(gh api "repos/${repo}/releases/latest" --jq .tag_name)
-
-  if [[ "$current" == "$latest" ]]; then
-    return
-  fi
-
-  tmp=$(mktemp "${FILE}.new-XXXXXXXX.local")
-  # $current contains . but it will likely match correctly because of $var
-  sed "s/${var}: ${current}/${var}: ${latest}/" "$FILE" > "$tmp"
-  chmod 0644 "$tmp"
-  mv "$tmp" "$FILE"
-  echo "Updated ${var}: ${current} -> ${latest}"
-}
 
 # Formatter and linter output changes between releases, so they are pinned
 # exactly. npm honors `min-release-age` from .npmrc when resolving `@latest`.
@@ -83,6 +47,5 @@ update_npm_tool() {
   echo "Updated ${pkg}: ${current} -> ${latest}"
 }
 
-update_version ACTIONLINT_VERSION kjanat/actionlint
 update_npm_tool oxfmt
 update_npm_tool oxlint

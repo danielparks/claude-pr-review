@@ -23,6 +23,10 @@ repos:
     hooks:
       - id: typos
         args: []
+  - repo: https://github.com/kjanat/actionlint
+    rev: v1.17.1
+    hooks:
+      - id: actionlint-shellcheck
   - repo: local
     hooks:
       - id: format
@@ -67,12 +71,4 @@ repos:
         entry: scripts/zizmor-online --persona=pedantic
         pass_filenames: true
         files: workflow.*\.yaml$|^action\.yaml$
-        stages: [pre-commit, pre-merge-commit]
-      - id: actionlint
-        name: actionlint
-        language: system
-        entry: actionlint
-        pass_filenames: true
-        types_or: [yaml]
-        files: workflow
         stages: [pre-commit, pre-merge-commit]

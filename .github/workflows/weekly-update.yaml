@@ -28,10 +28,6 @@ jobs:
           update: true
           skip_push: true
           github_token: ${{ secrets.WORKFLOW_UPDATE_TOKEN }}
-      - name: Update pinned tool versions
-        env:
-          GH_TOKEN: ${{ secrets.WORKFLOW_UPDATE_TOKEN }}
-        run: scripts/update-pinned-tools
       - name: Open PR if changed
         run: |
           set -euo pipefail

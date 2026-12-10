@@ -24,40 +24,13 @@ jobs:
     name: checks
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    env:
-      # Update via `scripts/update-pinned-tools`, not by hand.
-      ACTIONLINT_VERSION: v1.17.1
     permissions:
       security-events: write # reporting lint failures
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Cache actionlint
-        id: cache-actionlint
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: /usr/local/bin/actionlint
-          key: actionlint-${{ runner.os }}-${{ env.ACTIONLINT_VERSION }}
-      - name: Install actionlint
-        if: steps.cache-actionlint.outputs.cache-hit != 'true'
-        working-directory: ${{ runner.temp }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          # Download and install actionlint
-          set -euo pipefail
 
-          mkdir actionlint
-          cd actionlint
-          gh release download "$ACTIONLINT_VERSION" \
-            --repo kjanat/actionlint \
-            --pattern 'actionlint_*_linux_amd64.tar.gz'
-          gh attestation verify actionlint_*.tar.gz \
-            --repo kjanat/actionlint
-
-          tar xzf actionlint_*.tar.gz
-          cp actionlint /usr/local/bin
       - name: Install npm dependencies
         run: npm ci
 
@@ -95,6 +68,7 @@ jobs:
             --all-files
             --skip typos
             --skip zizmor
+            --skip actionlint-shellcheck
             --skip no-commit-to-branch
 
       - uses: crate-ci/typos@276087d9a4f06398b3e04825487805e2d7375888 # v1.52.2
@@ -105,3 +79,6 @@ jobs:
         with:
           inputs: .
           persona: pedantic
+
+      - uses: kjanat/actionlint@220b76cfa568e00ed8b3c476898f849a722b88e2 # v1.17.1
+        if: ${{ !cancelled() }}
