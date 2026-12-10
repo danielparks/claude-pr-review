@@ -23,3 +23,23 @@ export function renderInstallPlan(version) {
   }
   return { kind: "git", ref: version };
 }
+
+// Which package manager to build a checkout with. `npm` refuses to run in a
+// project whose `devEngines.packageManager` names something else, so honor that
+// field when it asks for pnpm, and otherwise fall back to npm.
+export function buildToolFor(pkg) {
+  let wanted = pkg?.devEngines?.packageManager;
+  if (Array.isArray(wanted)) {
+    wanted = wanted.find((entry) => entry?.name === "pnpm");
+  }
+  if (wanted?.name !== "pnpm") {
+    return { name: "npm" };
+  }
+  if (!VERSION_RE.test(wanted.version ?? "")) {
+    throw new Error(
+      "gh-pr-render's devEngines.packageManager must name an exact pnpm " +
+        `version, not ${JSON.stringify(wanted.version)}`,
+    );
+  }
+  return { name: "pnpm", version: wanted.version };
+}

@@ -6,13 +6,17 @@
 //
 // Writes to $GITHUB_OUTPUT and $GITHUB_ENV/$GITHUB_PATH for subsequent steps.
 
-import { appendFile, mkdir, mkdtemp, writeFile } from "node:fs/promises";
+import { appendFile, mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { execFile } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
 import { promisify } from "node:util";
 import { fetchAndWriteLabels } from "./lib/labels.js";
-import { renderInstallPlan, RENDER_REPO_URL } from "./lib/render-install.js";
+import {
+  buildToolFor,
+  renderInstallPlan,
+  RENDER_REPO_URL,
+} from "./lib/render-install.js";
 import { assemblePrompt } from "./lib/prompt.js";
 import { actionContext, writeOutput } from "./lib/util.js";
 
@@ -26,23 +30,79 @@ function shQuote(value) {
   return "'" + String(value).replace(/'/g, "'\\''") + "'";
 }
 
+// Run a command with its output going straight to the log.
+function runVisible(command, args, options = {}) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(command, args, { stdio: "inherit", ...options });
+    child.on("error", reject);
+    child.on("exit", (code, signal) => {
+      if (code === 0) {
+        resolve();
+      } else {
+        reject(
+          new Error(
+            `${command} ${args.join(" ")} failed (${signal ?? `exit ${code}`})`,
+          ),
+        );
+      }
+    });
+  });
+}
+
+// Build `gh-pr-render` from the git ref `ref` in a new directory and return it.
+async function buildRender(ref) {
+  const base = await mkdtemp(
+    join(process.env.RUNNER_TEMP || tmpdir(), "render-"),
+  );
+  const dir = join(base, "source");
+
+  console.log(`Fetching gh-pr-render ${ref} from ${RENDER_REPO_URL}`);
+  await run("git", "init", "-q", dir);
+  await run(
+    "git",
+    ...["-C", dir, "fetch", "-q", "--depth", "1", RENDER_REPO_URL, ref],
+  );
+  await run("git", "-C", dir, "checkout", "-q", "FETCH_HEAD");
+
+  const pkg = JSON.parse(await readFile(join(dir, "package.json"), "utf8"));
+  const tool = buildToolFor(pkg);
+  if (tool.name === "npm") {
+    console.log(`Building gh-pr-render ${ref} with npm`);
+    await runVisible("npm", ["install"], { cwd: dir });
+    await runVisible("npm", ["run", "build"], { cwd: dir });
+    return dir;
+  }
+
+  // Install pnpm somewhere other than `dir`, since npm would refuse to run
+  // there.
+  const toolDir = join(base, "pnpm");
+  await mkdir(toolDir);
+  console.log(`Installing pnpm ${tool.version} to build gh-pr-render ${ref}`);
+  await runVisible(
+    "npm",
+    ["install", "--no-audit", "--no-fund", `pnpm@${tool.version}`],
+    { cwd: toolDir },
+  );
+  const pnpm = join(toolDir, "node_modules", ".bin", "pnpm");
+  console.log(`Building gh-pr-render ${ref} with pnpm ${tool.version}`);
+  await runVisible(pnpm, ["install", "--frozen-lockfile"], { cwd: dir });
+  await runVisible(pnpm, ["run", "build"], { cwd: dir });
+  return dir;
+}
+
 // Install `gh-pr-render` globally from the registry, or build it from a git ref.
 async function installRender(version) {
   const plan = renderInstallPlan(version);
   if (plan.kind === "registry") {
-    await run("npm", "install", "-g", plan.spec);
+    console.log(`Installing ${plan.spec}`);
+    await runVisible("npm", ["install", "-g", plan.spec]);
     return;
   }
 
-  // The global install symlinks to this directory, so it must outlive this
-  // function.
-  const dir = await mkdtemp(join(process.env.RUNNER_TEMP || tmpdir(), "render-"));
-  await run("git", "init", "-q", dir);
-  await run("git", "-C", dir, "fetch", "-q", "--depth", "1", RENDER_REPO_URL, plan.ref);
-  await run("git", "-C", dir, "checkout", "-q", "FETCH_HEAD");
-  await execFileAsync("npm", ["install", "--silent"], { cwd: dir });
-  await execFileAsync("npm", ["run", "build", "--silent"], { cwd: dir });
-  await run("npm", "install", "-g", dir);
+  // The global install symlinks to the build directory, so don't remove it.
+  const dir = await buildRender(plan.ref);
+  console.log(`Installing gh-pr-render ${plan.ref} globally`);
+  await runVisible("npm", ["install", "-g", dir]);
 }
 
 async function main() {
