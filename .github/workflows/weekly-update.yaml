@@ -29,27 +29,8 @@ jobs:
           skip_push: true
           github_token: ${{ secrets.WORKFLOW_UPDATE_TOKEN }}
       - name: Open PR if changed
-        run: |
-          set -euo pipefail
-
-          if [[ -z $(git status --porcelain) ]]; then
-            exit 0
-          fi
-
-          MESSAGE='Weekly dependency update.'
-          BRANCH="weekly-update"
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout -b "$BRANCH"
-          git add -A
-          git commit -m "$MESSAGE"
-          git push -u origin "$BRANCH" --force
-
-          PR=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0]')
-          if ! grep -q . <<<"$PR"; then
-            gh pr create \
-              --title "$MESSAGE" \
-              --body 'Automated weekly update.'
-          fi
-        env:
-          GH_TOKEN: ${{ secrets.WORKFLOW_UPDATE_TOKEN }}
+        uses: danielparks/github-actions/pr-if-changed@741b213578dc5402e1e0886e10f5670444f061eb # v1.2.0
+        with:
+          branch: weekly-update
+          commit-message: Weekly dependency update.
+          token: ${{ secrets.WORKFLOW_UPDATE_TOKEN }}
