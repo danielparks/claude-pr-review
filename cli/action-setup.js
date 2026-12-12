@@ -11,6 +11,8 @@ import {
   mkdir,
   mkdtemp,
   readFile,
+  rename,
+  rmdir,
   symlink,
   writeFile,
 } from "node:fs/promises";
@@ -128,6 +130,15 @@ async function installRender(version) {
   await runVisible("npm", ["install", "-g", dir]);
 }
 
+// Create a symlink, overwriting an existing file/symlink if necessary
+async function ensureSymlink(to, from) {
+  const tempDir = await mkdtemp(from + ".");
+  const temp = join(tempDir, "symlink");
+  await symlink(to, temp);
+  await rename(temp, from);
+  await rmdir(tempDir);
+}
+
 async function main() {
   const { token, owner, repo, pr } = actionContext();
   const cliDir = process.env.CLI_DIR;
@@ -144,8 +155,8 @@ async function main() {
   // Claude runs `pr-review`, not `pr-review.js`; a symlink in its own
   // directory keeps the other scripts in `cliDir` off `PATH`.
   const binDir = join(process.env.RUNNER_TEMP || tmpdir(), "pr-review-bin");
-  await mkdir(binDir);
-  await symlink(`${cliDir}/pr-review.js`, join(binDir, "pr-review"));
+  await mkdir(binDir, { recursive: true });
+  await ensureSymlink(join(cliDir, "pr-review.js"), join(binDir, "pr-review"));
   await appendFile(process.env.GITHUB_PATH, `${binDir}\n`);
 
   // Initialize the review queue and Claude's scratch directory.
