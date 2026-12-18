@@ -237,7 +237,7 @@ runs:
           ${{ inputs.additional-allowed-tools }}
       run: node "$CLI_DIR/action-setup.js"
 
-    - uses: anthropics/claude-code-action@4fa93a88de49bbef68b10eb15aabedf28ca0e1ed # v1.0.271
+    - uses: anthropics/claude-code-action@5a856893345e332afa621934082d8c660c26d689 # v1.0.282
       id: claude
       if: steps.diff.outputs.skip != 'true'
       with:
