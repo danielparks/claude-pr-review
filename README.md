@@ -177,7 +177,7 @@ Version of the [gh-pr-render] tool to use. Defaults to the latest version at the
 
 <!-- default:gh-pr-render-version -->
 
-    0.8.0
+    0.9.0
 
 <!-- /default:gh-pr-render-version -->
 

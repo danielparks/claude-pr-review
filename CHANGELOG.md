@@ -4,7 +4,10 @@ All notable changes to this project will be documented in this file.
 
 ## main branch
 
+- Updated [gh-pr-render] to version 0.9.0 to include a new section showing PR checks statuses.
 - For testing prereleases, `gh-pr-render-version` now also accepts a git branch, tag, or SHA.
+
+[gh-pr-render]: https://github.com/danielparks/gh-pr-render
 
 ## Release 2.1.0 (2026-11-28)
 

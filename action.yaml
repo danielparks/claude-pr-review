@@ -168,7 +168,7 @@ inputs:
       Version of `gh-pr-render` to use: a release like `1.2.3` (installed from
       the npm registry), `"latest"` to install the latest release in the npm
       registry, or a git branch, tag, or full SHA to build from source.
-    default: 0.8.0
+    default: 0.9.0
   thinking-log-artifact-retention:
     description: >
       How long to keep the Claude thinking log artifact in days. “Disabled” or 0
