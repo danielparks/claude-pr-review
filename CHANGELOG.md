@@ -6,6 +6,7 @@ All notable changes to this project will be documented in this file.
 
 - Updated [gh-pr-render] to version 0.9.0 to include a new section showing PR checks statuses.
 - For testing prereleases, `gh-pr-render-version` now also accepts a git branch, tag, or SHA.
+- Updated review workflow example (and actual workflow) to only run Claude after other PR checks have succeeded.
 
 [gh-pr-render]: https://github.com/danielparks/gh-pr-render
 
