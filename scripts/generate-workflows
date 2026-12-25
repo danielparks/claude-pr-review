@@ -11,22 +11,48 @@ Generate .github/workflows/ from examples.
 EOF
 }
 
-REPO=danielparks/claude-pr-review
-
 if [[ ${1:-} == --help ]]; then
   usage; exit 0
 fi
 
-# Generate .github/workflows/ from the updated examples, replacing the
-# owner/repo reference with ./ for self-testing.
-mkdir -p .github/workflows
-for EXAMPLE in workflow-*.yaml; do
-  NAME="${EXAMPLE#workflow-}"
-  OUT=".github/workflows/claude-$NAME"
-  {
-    echo "# Generated from $EXAMPLE — do not edit directly."
-    echo
-    # actionlint requires trailing .
-    sed "s|uses: ${REPO}@.*|uses: $/.|" "$EXAMPLE"
-  } > "$OUT"
-done
+fix_action_name () {
+  # actionlint requires trailing .
+  sed "s|uses: danielparks/claude-pr-review@.*|uses: $/.|"
+}
+
+# Generate .github/workflows/claude-response.yaml from the updated example,
+# replacing the owner/repo reference with ./ for self-testing.
+{
+  echo "# Generated from workflow-response.yaml — do not edit directly."
+  echo
+  fix_action_name <workflow-response.yaml
+} > ".github/workflows/claude-response.yaml"
+
+# Generate review job from updated example.
+TEMP_OUT=$(mktemp .github/workflows/work.pr-checks.yaml.XXXXXXXX)
+trap 'rm -f "$TEMP_OUT"' EXIT
+
+CHECKS_COMMENT='# Everything below this line is generated'
+grep -qF "$CHECKS_COMMENT" .github/workflows/pr-checks.yaml || {
+  echo "Did not find '$CHECKS_COMMENT' in .github/workflows/pr-checks.yaml" >&2
+  exit 1
+}
+
+EXAMPLE_DIVIDER='^  review:$'
+grep -q "$EXAMPLE_DIVIDER" workflow-review.yaml || {
+  echo "Did not find '$EXAMPLE_DIVIDER' in workflow-review.yaml" >&2
+  exit 1
+}
+
+awk "
+  { print }
+  /$CHECKS_COMMENT/ { exit }
+" <.github/workflows/pr-checks.yaml >"$TEMP_OUT"
+
+fix_action_name <workflow-review.yaml | awk "
+  BEGIN { found=0 }
+  /$EXAMPLE_DIVIDER/ { found=1 }
+  found
+" >>"$TEMP_OUT"
+
+mv "$TEMP_OUT" .github/workflows/pr-checks.yaml

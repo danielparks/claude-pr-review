@@ -1,5 +1,9 @@
-name: Claude Review
+name: Checks
+
 on:
+  push:
+    branches:
+      - main
   pull_request:
 
 permissions: {}
@@ -8,10 +12,30 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
+defaults:
+  run:
+    shell: bash
+
 jobs:
-  pr-review:
-    name: Review
+  checks:
+    name: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - run: npm ci
+      - run: npm test
+
+  review:
+    name: Claude Review
+    needs: checks
+    # Checks run on push to keep the cache warm, but Claude reviews should only
+    # run on pull_request.
     if: |
+      github.event_name == 'pull_request' &&
       contains(
         fromJSON('["OWNER", "COLLABORATOR", "MEMBER"]'),
         github.event.pull_request.author_association
