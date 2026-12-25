@@ -82,3 +82,38 @@ jobs:
 
       - uses: kjanat/actionlint@220b76cfa568e00ed8b3c476898f849a722b88e2 # v1.17.1
         if: ${{ !cancelled() }}
+
+  # Everything below this line is generated — do not edit directly.
+  review:
+    name: Claude Review
+    needs: checks
+    # Checks run on push to keep the cache warm, but Claude reviews should only
+    # run on pull_request.
+    if: |
+      github.event_name == 'pull_request' &&
+      contains(
+        fromJSON('["OWNER", "COLLABORATOR", "MEMBER"]'),
+        github.event.pull_request.author_association
+      )
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      # NOTE: Claude gets additional permissions set by the Claude app.
+      contents: read # Read files in private repos
+      pull-requests: write # Allow sweep step to write PR reviews
+      id-token: write # Coordinate with Claude app
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+
+      - uses: $/.
+        with:
+          # You can set either of these secrets. If both are set, the API key
+          # seems to win.
+          anthropic-api-key: ${{ secrets.ANTHROPIC_API_KEY }}
+          claude-code-oauth-token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          # WARNING: this could expose secrets to the public. It *attempts* to
+          # redact GitHub tokens and Anthropic secrets, but no guarantees.
+          thinking-log-artifact-retention: 7
