@@ -85,6 +85,20 @@ command -v yq &>/dev/null || {
   exit 1
 }
 
+# If using jj this is probably on a detached HEAD. See if there’s an bookmark
+# for the latest non-empty commit and `git switch` to that.
+JJ_BRANCH=$(
+  jj log -r 'latest(~empty() & ::@)' \
+    -GT 'local_bookmarks.map(|b| b.name()).join(" ")' 2>/dev/null || true)
+if [[ -n "$JJ_BRANCH" ]] ; then
+  git switch "$JJ_BRANCH"
+fi
+
+# We need a branch name to be able to `git push`
+case "$(branch-name)" in
+  main|HEAD) git switch -c "release-$version" ;;
+esac
+
 check-changes
 check-render-version
 
@@ -114,10 +128,6 @@ full_message="Release ${title}
 ${message_body}"
 
 # Commit CHANGELOG.md release header
-if [[ "$(branch-name)" = main ]] ; then
-  # Conveniently, this usually won’t create a branch on jj repos.
-  git switch -c "release-$version"
-fi
 git add -u
 git status
 git commit --cleanup=verbatim --message "$full_message"
