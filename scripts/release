@@ -7,14 +7,11 @@ usage () {
   echo "Usage: ${0##*/} X.Y.Z [message]" >&2
 }
 
-awk-in-place () (
-  tmpfile=$(mktemp)
-  original="$1"
-  shift
-  cp "$original" "$tmpfile"
-  awk "$@" <"$tmpfile" >"$original"
-  rm "$tmpfile"
-)
+bookmark-names () {
+  jj log -r 'latest(~empty() & ::@)' \
+    -GT 'local_bookmarks.map(|b| b.name()).join(" ")' 2>/dev/null \
+  || git rev-parse --abbrev-ref HEAD
+}
 
 check-changes () {
   if git ls-files --exclude-standard --other | grep . >/dev/null ; then
@@ -32,9 +29,30 @@ check-changes () {
   }
 }
 
-branch-name () {
-  git rev-parse --abbrev-ref HEAD
+check-render-version () {
+  local pinned latest
+  pinned=$(yq -r '.inputs["gh-pr-render-version"].default' action.yaml)
+  if ! [[ "$pinned" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+    echo "Error: gh-pr-render-version must default to an X.Y.Z release, not “${pinned}”." >&2
+    return 1
+  fi
+
+  latest=$(npm view gh-pr-render version)
+  if [[ "$pinned" != "$latest" ]]; then
+    echo "Error: action.yaml pins gh-pr-render $pinned, but latest is $latest." >&2
+    echo 'Update the default (and run scripts/sync-readme) before releasing.' >&2
+    return 1
+  fi
 }
+
+awk-in-place () (
+  tmpfile=$(mktemp)
+  original="$1"
+  shift
+  cp "$original" "$tmpfile"
+  awk "$@" <"$tmpfile" >"$original"
+  rm "$tmpfile"
+)
 
 if [[ $# -lt 1 ]]; then
   usage
@@ -64,39 +82,26 @@ command -v parse-changelog &>/dev/null || {
   exit 1
 }
 
-check-render-version () {
-  local pinned latest
-  pinned=$(yq -r '.inputs["gh-pr-render-version"].default' action.yaml)
-  if ! [[ "$pinned" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-    echo "Error: gh-pr-render-version must default to an X.Y.Z release, not “${pinned}”." >&2
-    return 1
-  fi
-
-  latest=$(npm view gh-pr-render version)
-  if [[ "$pinned" != "$latest" ]]; then
-    echo "Error: action.yaml pins gh-pr-render $pinned, but latest is $latest." >&2
-    echo 'Update the default (and run scripts/sync-readme) before releasing.' >&2
-    return 1
-  fi
-}
-
 command -v yq &>/dev/null || {
   echo "yq not installed (https://github.com/kislyuk/yq)" >&2
   exit 1
 }
 
-# If using jj this is probably on a detached HEAD. See if there’s an bookmark
-# for the latest non-empty commit and `git switch` to that.
-JJ_BRANCH=$(
-  jj log -r 'latest(~empty() & ::@)' \
-    -GT 'local_bookmarks.map(|b| b.name()).join(" ")' 2>/dev/null || true)
-if [[ -n "$JJ_BRANCH" ]] ; then
-  git switch "$JJ_BRANCH"
-fi
-
-# We need a branch name to be able to `git push`
-case "$(branch-name)" in
-  main|HEAD) git switch -c "release-$version" ;;
+bookmarks="$(bookmark-names)"
+case "$bookmarks" in
+  main|HEAD|"")
+    # main or no branch; we need a branch to push.
+    git switch -c "release-$version"
+    ;;
+  *" "*)
+    # multiple bookmarks on jj.
+    echo "Error, multiple bookmarks: $bookmarks" >&2
+    exit 1
+    ;;
+  *)
+    # A regular branch or bookmark; ensure git knows about it:
+    git switch "$bookmarks"
+    ;;
 esac
 
 check-changes
