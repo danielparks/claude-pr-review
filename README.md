@@ -11,7 +11,7 @@
 ## Quick start
 
 ```yaml
-- uses: danielparks/claude-pr-review@9f2e2eb9fa22fe99b0abfb21e08809342b610880 # v2.1.0
+- uses: danielparks/claude-pr-review@dbb77bccf6ac28c4c5884384d52467a2ef266f11 # v2.2.0
   with:
     # You can set either of these secrets. If both are set, the API key
     # seems to win.
